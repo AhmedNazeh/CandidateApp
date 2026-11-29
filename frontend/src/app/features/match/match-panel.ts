@@ -19,7 +19,7 @@ import { ResultsGrid } from '../../shared/results-grid';
       </label>
       <textarea
         id="prompt"
-        rows="3"
+        rows="2"
         placeholder="e.g. Marketing graduate in Riyadh with social media and communication skills"
         class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus-visible:border-indigo-600 focus-visible:outline-2 focus-visible:outline-indigo-600"
         [value]="prompt()"
@@ -27,11 +27,28 @@ import { ResultsGrid } from '../../shared/results-grid';
         (keydown.control.enter)="find()"
         (keydown.meta.enter)="find()"
       ></textarea>
-      <p class="mt-1.5 text-xs text-slate-500">Tip: press Ctrl+Enter to search.</p>
+      <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
+        <button
+          type="submit"
+          class="min-h-11 w-full rounded-lg bg-indigo-600 px-5 text-sm font-semibold text-white hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:cursor-not-allowed disabled:bg-slate-300 sm:w-auto"
+          [disabled]="!canSubmit()"
+        >
+          {{ state().status === 'loading' ? 'Finding matches...' : 'Find matches' }}
+        </button>
+        <button
+          type="button"
+          class="min-h-11 rounded px-2 text-sm font-medium text-indigo-700 hover:bg-indigo-50 focus-visible:outline-2 focus-visible:outline-indigo-600"
+          aria-controls="match-examples"
+          [attr.aria-expanded]="examplesExpanded()"
+          (click)="examplesExpanded.update((expanded) => !expanded)"
+        >
+          {{ examplesExpanded() ? 'Hide examples' : 'Show examples' }}
+        </button>
+        <p class="hidden text-xs text-slate-500 sm:block">Ctrl+Enter or ⌘+Enter</p>
+      </div>
 
-      <div class="mt-4">
-        <p class="text-xs font-medium tracking-wide text-slate-500 uppercase">Try an example</p>
-        <ul class="mt-2 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+      <div id="match-examples" [hidden]="!examplesExpanded()">
+        <ul class="mt-2 flex flex-col gap-2 sm:flex-row sm:flex-wrap" aria-label="Example requests">
           @for (example of examples; track example) {
             <li>
               <button
@@ -45,22 +62,34 @@ import { ResultsGrid } from '../../shared/results-grid';
           }
         </ul>
       </div>
-
-      <button
-        type="submit"
-        class="mt-5 min-h-11 w-full rounded-lg bg-indigo-600 px-5 text-sm font-semibold text-white hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:cursor-not-allowed disabled:bg-slate-300 sm:w-auto"
-        [disabled]="!canSubmit()"
-      >
-        {{ state().status === 'loading' ? 'Finding matches...' : 'Find matches' }}
-      </button>
     </form>
 
-    <div class="mt-6">
+    <div class="mt-4">
+      @if (state().status === 'ready') {
+        <div class="mb-2 text-sm text-slate-600">
+          <p class="wrap-anywhere">
+            Results for <strong class="font-semibold text-slate-800">{{ submittedPrompt() }}</strong>
+          </p>
+          @if (state().items.length > 0) {
+            <p class="mt-1">
+              Ranked by how well candidates meet the requested criteria. Scores can reflect partial
+              matches.
+            </p>
+          }
+          <p role="status" class="text-amber-800">
+            @if (prompt().trim() !== submittedPrompt()) {
+              <span class="mt-1 block">
+                Request edited. Select Find matches to update these results.
+              </span>
+            }
+          </p>
+        </div>
+      }
       <app-results-grid
         [state]="state()"
         idleMessage="Describe who you are looking for, or pick an example above."
         emptyMessage="No candidates matched that request. Try different wording."
-        (retry)="find()"
+        (retry)="runMatch(submittedPrompt())"
       />
     </div>
   `,
@@ -77,6 +106,8 @@ export class MatchPanel {
   ];
 
   protected readonly prompt = signal('');
+  protected readonly submittedPrompt = signal('');
+  protected readonly examplesExpanded = signal(true);
   protected readonly state = signal<ResultsState>({ status: 'idle', items: [] });
   protected readonly canSubmit = computed(
     () => this.prompt().trim().length > 0 && this.state().status !== 'loading',
@@ -101,8 +132,14 @@ export class MatchPanel {
     if (!this.canSubmit()) {
       return;
     }
+    this.runMatch(this.prompt().trim());
+  }
+
+  protected runMatch(prompt: string): void {
+    this.submittedPrompt.set(prompt);
+    this.examplesExpanded.set(false);
     this.state.set({ status: 'loading', items: [] });
-    this.submit$.next(this.prompt().trim());
+    this.submit$.next(prompt);
   }
 
   protected onSubmit(event: Event): void {

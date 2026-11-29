@@ -15,7 +15,7 @@ import { Icon } from './icon';
 
       @switch (state().status) {
         @case ('loading') {
-          <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
+          <ul class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
             @for (n of skeletons; track n) {
               <li
                 class="h-56 animate-pulse rounded-2xl border border-slate-200 bg-white p-5 motion-reduce:animate-none"
@@ -78,7 +78,7 @@ import { Icon } from './icon';
               }
             </div>
           } @else {
-            <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <ul class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               @for (item of state().items; track item.candidate.id) {
                 <li class="h-full">
                   <app-candidate-card [item]="item" />

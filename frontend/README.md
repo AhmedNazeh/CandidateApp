@@ -51,7 +51,7 @@ frontend/src/app/
     humanize.pipe.ts             "ComputerScience" -> "Computer Science"
 ```
 
-The `features/` folders mirror the backend's vertical slices. Small components use inline templates; the shell keeps its template in `app.html`.
+The `features/` folders mirror the backend's vertical slices. The shell, search and match panels, results grid, and candidate card keep their HTML in separate template files. The icon component uses an inline template.
 
 ## Data Flow
 

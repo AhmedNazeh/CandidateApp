@@ -40,12 +40,20 @@ Content-Type: application/json
   "prompt": "Finance person in Al Khobar with excel"
 }
 
-### Match: no catalog terms, keyword fallback
+### Match: known skill (expect "Skill: Adobe Photoshop")
 POST {{baseUrl}}/api/candidates/match
 Content-Type: application/json
 
 {
   "prompt": "someone good with adobe photoshop"
+}
+
+### Match: keyword fallback (expect "Keyword: digital" and "Keyword: ads")
+POST {{baseUrl}}/api/candidates/match
+Content-Type: application/json
+
+{
+  "prompt": "someone experienced with digital ads"
 }
 
 ### Match: blank prompt (expect 400)

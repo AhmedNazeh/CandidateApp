@@ -90,7 +90,9 @@ The prompt is normalized first: lowercased, apostrophes removed, other punctuati
 
 **Score** = points earned / points requested × 100, rounded. Candidates with 0% are dropped. Ties are broken by years of experience, highest first.
 
-**Fallback:** if the prompt contains none of the known terms, each remaining word (after removing stop words like `with` and `someone`) is scored at 10 points against the candidate's name, major, city, summary, and skills.
+**Keyword fallback** runs only when the prompt contains no recognized city, major, education term, or skill. Each distinct keyword left after removing stop words such as `with` and `someone` is worth 10 points by default. Keywords are matched against the candidate's name, major, city, summary, and skills.
+
+Try `someone experienced with digital ads` in [CandidateApp.Api.http](CandidateApp.Api/CandidateApp.Api.http). Khalid Al-Mutairi scores 67% because his summary contains two of the three keywords, `digital` and `ads`.
 
 ### Example
 
@@ -99,14 +101,21 @@ Prompt: `Marketing graduate in Riyadh with social media and communication skills
 | Candidate | Score | Why |
 | --- | --- | --- |
 | Sara Alqahtani | 100% | Riyadh, Marketing, Bachelor's, Social Media, Communication |
-| Omar Al-Harbi | 73% | Marketing, Bachelor's, Social Media, Communication (not Riyadh) |
 | Faisal Al-Dossari | 73% | Riyadh, Bachelor's, Social Media, Communication (not Marketing) |
+| Omar Al-Harbi | 73% | Marketing, Bachelor's, Social Media, Communication (not Riyadh) |
 | Lina Al-Otaibi | 64% | Riyadh, Marketing, Bachelor's (no requested skills) |
 | Noura Al-Shehri | 55% | Marketing, Master's, Communication |
 
+## Automated Tests
+
+Run the xUnit tests for matching scores, ranking, aliases, configuration, keyword fallback, and edge cases:
+
+```powershell
+dotnet test backend/CandidateApp.sln
+```
+
 ## Known Limits
 
-- **No automated tests yet.** Matching is verified by hand with the `.http` file. Unit tests for the matching rules are the next step.
 - **Matching is literal.** `digital marketing` will not match `social media`. Synonyms would need an explicit alias map.
 - **Skills must exist in the data.** A skill that no candidate has is not recognized in a prompt, unless it falls back to keyword matching.
 - **No authentication, paging, or persistence.** These were out of scope for the assessment.
@@ -114,6 +123,5 @@ Prompt: `Marketing graduate in Riyadh with social media and communication skills
 
 ## Possible Next Steps
 
-- Unit tests for the matching functions, using an xUnit project.
 - A database and EF Core, if the data must persist or change at runtime.
 - An AI-based matcher behind the same endpoint, if semantic matching is needed.

@@ -45,9 +45,17 @@ The API address is a single constant in `frontend/src/app/core/candidate-api.ts`
 
 ## Tests
 
+Run the backend xUnit tests from the repository root. They cover matching scores, ranking, and edge cases.
+
 ```powershell
-cd frontend
-npm test
+dotnet test backend/CandidateApp.sln
 ```
 
-The frontend has a small smoke test. The backend has no automated tests yet; the matching rules are checked by hand with `backend/CandidateApp.Api/CandidateApp.Api.http`.
+Run the two frontend smoke tests once.
+
+```powershell
+cd frontend
+npm test -- --watch=false
+```
+
+For manual API checks, use [CandidateApp.Api.http](backend/CandidateApp.Api/CandidateApp.Api.http).

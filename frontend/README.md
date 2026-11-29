@@ -118,8 +118,16 @@ Each panel owns its own state as a signal of type `ResultsState` (`idle`, `loadi
 
 ## Verification
 
-- `npm run build` passes and `npm test` runs two smoke tests (the app renders its heading and both tabs).
-- I also checked the running app against the API in a headless Chrome script, which is not part of the repository. It covered: search by name and skill, both filters together, the empty state and Clear, the sample match request ranking Sara Alqahtani first at 100%, tab switching with the keyboard, the API-down error and Retry, and layout at 375, 768 and 1280 px with no horizontal scrolling, and that Inter is applied and loaded.
+From `frontend/`, run `npm run build` and `npm test -- --watch=false`. The two smoke tests check that the app starts and renders its heading and both tabs.
+
+With the API and frontend running, use this manual checklist:
+
+- [ ] Search for `Sara`, then for `social media`. With the search box empty, select Marketing and Riyadh together and check that only matching candidates appear.
+- [ ] Search for a term that has no matches. Use **Clear** in the empty state and confirm that the results return.
+- [ ] In **Match request**, submit `Marketing graduate in Riyadh with social media and communication skills.` Confirm that Sara Alqahtani appears first at 100% with match reasons.
+- [ ] Focus a mode tab and use the arrow keys, Home, and End to check keyboard navigation.
+- [ ] Stop the API, then trigger a search and check that the error banner shows **Retry**. Restart the API and click **Retry** to confirm the results return.
+- [ ] At viewport widths of 375, 768, and 1280 px, check for one, two, and three columns respectively and confirm there is no horizontal scrolling. Check in browser dev tools that Inter is loaded.
 
 ## Known Limits
 

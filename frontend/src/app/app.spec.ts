@@ -16,12 +16,12 @@ describe('App', () => {
     expect(fixture.componentInstance).toBeTruthy();
   });
 
-  it('should render the title and both mode tabs', async () => {
+  it('should render the heading and both mode tabs', async () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
 
-    expect(compiled.querySelector('h1')?.textContent).toContain('Candidate Finder');
+    expect(compiled.querySelector('h1')?.textContent).toContain('Find the right candidate');
     expect(compiled.querySelectorAll('[role="tab"]').length).toBe(2);
   });
 });

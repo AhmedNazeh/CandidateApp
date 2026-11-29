@@ -11,7 +11,7 @@ import { ResultsGrid } from '../../shared/results-grid';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form
-      class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"
+      class="rounded-2xl bg-white p-4 shadow-lg ring-1 ring-slate-900/5 sm:p-5"
       (submit)="onSubmit($event)"
     >
       <label for="prompt" class="mb-1.5 block text-sm font-medium text-slate-700">
@@ -36,7 +36,7 @@ import { ResultsGrid } from '../../shared/results-grid';
             <li>
               <button
                 type="button"
-                class="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 sm:w-auto"
+                class="min-h-11 w-full rounded-xl border border-indigo-100 bg-indigo-50 px-3 py-2 text-left text-sm text-indigo-800 hover:bg-indigo-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 sm:w-auto"
                 (click)="prompt.set(example)"
               >
                 {{ example }}

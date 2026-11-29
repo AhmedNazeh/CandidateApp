@@ -1,14 +1,17 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { ResultsState } from '../core/candidate.models';
 import { CandidateCard } from './candidate-card';
+import { Icon } from './icon';
 
 @Component({
   selector: 'app-results-grid',
-  imports: [CandidateCard],
+  imports: [CandidateCard, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section aria-label="Results">
-      <p class="mb-3 min-h-5 text-sm text-slate-600" aria-live="polite">{{ summary() }}</p>
+      <p class="mb-4 min-h-6 text-base font-semibold text-slate-800" aria-live="polite">
+        {{ summary() }}
+      </p>
 
       @switch (state().status) {
         @case ('loading') {
@@ -58,6 +61,11 @@ import { CandidateCard } from './candidate-card';
             <div
               class="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center"
             >
+              <div
+                class="flex size-12 items-center justify-center rounded-full bg-indigo-50 text-indigo-600"
+              >
+                <app-icon name="search" class="size-6" />
+              </div>
               <p class="text-sm text-slate-600">{{ emptyMessage() }}</p>
               @if (clearable()) {
                 <button
@@ -83,9 +91,14 @@ import { CandidateCard } from './candidate-card';
         @default {
           @if (idleMessage()) {
             <div
-              class="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-600"
+              class="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-600"
             >
-              {{ idleMessage() }}
+              <div
+                class="flex size-12 items-center justify-center rounded-full bg-indigo-50 text-indigo-600"
+              >
+                <app-icon name="users" class="size-6" />
+              </div>
+              <p>{{ idleMessage() }}</p>
             </div>
           }
         }

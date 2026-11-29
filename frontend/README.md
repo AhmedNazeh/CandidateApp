@@ -26,6 +26,7 @@ The API address is one constant, `API_BASE_URL` in `src/app/core/candidate-api.t
 
 - Angular 21: standalone components, signals, zoneless (no zone.js), new control flow (`@if`, `@for`, `@switch`)
 - Tailwind CSS 4, wired through PostCSS (`.postcssrc.json` and `@import 'tailwindcss'` in `src/styles.css`)
+- Inter (variable font), self-hosted through `@fontsource-variable/inter` and set as the default sans font in the Tailwind theme, so the app works offline
 - RxJS, used only where streams help: debounce and cancelling requests
 - Vitest for unit tests
 
@@ -45,7 +46,8 @@ frontend/src/app/
     match/match-panel.ts         Textarea, example chips, submit, results
   shared/
     results-grid.ts              Loading skeletons, empty and error states, result count
-    candidate-card.ts            One candidate, with optional score and reasons
+    candidate-card.ts            Profile-style card, with optional score ring and reasons
+    icon.ts                      Small inline-SVG icon set (search, pin, briefcase, cap, users)
     humanize.pipe.ts             "ComputerScience" -> "Computer Science"
 ```
 
@@ -83,6 +85,10 @@ Each panel owns its own state as a signal of type `ResultsState` (`idle`, `loadi
 
 **Tailwind with no component library.** Utility classes keep styles next to the markup and add only the CSS that is used. Dropping a component library keeps the dependency list small.
 
+**Inline SVG icons instead of an icon library.** The app needs five icons, so a 50-line component is lighter than a dependency.
+
+**Self-hosted font.** Inter ships with the app rather than loading from a font CDN, so it renders the same offline and no request leaves the machine. The build includes all of Inter's language subsets, but the browser downloads only the one it needs (Latin, about 47 KB).
+
 ## Behavior
 
 **Search mode**
@@ -95,7 +101,7 @@ Each panel owns its own state as a signal of type `ResultsState` (`idle`, `loadi
 **Match mode**
 - The button is disabled while the box is empty or a request is running. Ctrl+Enter (or Cmd+Enter) also submits.
 - Three example chips fill the box; the first is the sample from the assessment brief.
-- Results keep the order the API returns. Each card shows the percentage, a progress bar, and the reasons.
+- Results keep the order the API returns. Each card shows a circular score ring with the percentage, and the reasons.
 - Skills that appear in the reasons are highlighted. The card finds them by reading reasons in the form `Skill: Social Media`.
 
 **States**
@@ -104,15 +110,16 @@ Each panel owns its own state as a signal of type `ResultsState` (`idle`, `loadi
 
 ## Design
 
-- **Look:** slate background, white rounded cards, one indigo accent, the system font stack, no external fonts.
-- **Score colors:** green from 80%, amber from 50%, slate below. The number is always shown as text, so color is never the only signal.
+- **Look:** a recruiting-platform feel. A white brand bar on top, then an indigo-to-violet hero with the headline and mode tabs, with the search card overlapping the hero's lower edge. Slate page background, white rounded cards, Inter throughout.
+- **Candidate cards:** profile-style. A round avatar with initials (its color is picked from the candidate's id, so a person always keeps the same color), the name and major, then location, experience and education rows with icons, the summary, and skill tags.
+- **Score ring:** in match mode a circular ring with the percentage sits at the top right of the card. Green from 80%, amber from 50%, slate below. The number is always shown as text, so color is never the only signal.
 - **Layout:** mobile first. One column on phones, two from 640 px, three from 1024 px. Filters stack on phones and sit in one row from 640 px. Content is capped at 72rem and centered.
 - **Accessibility:** labels on all inputs, `tablist`, `tab` and `tabpanel` roles with arrow-key, Home and End navigation, visible focus rings, controls at least 44 px tall, and no animation when the user prefers reduced motion.
 
 ## Verification
 
-- `npm run build` passes and `npm test` runs two smoke tests (the app renders its title and both tabs).
-- I also checked the running app against the API in a headless Chrome script, which is not part of the repository. It covered: search by name and skill, both filters together, the empty state and Clear, the sample match request ranking Sara Alqahtani first at 100%, tab switching with the keyboard, the API-down error and Retry, and layout at 375, 768 and 1280 px with no horizontal scrolling.
+- `npm run build` passes and `npm test` runs two smoke tests (the app renders its heading and both tabs).
+- I also checked the running app against the API in a headless Chrome script, which is not part of the repository. It covered: search by name and skill, both filters together, the empty state and Clear, the sample match request ranking Sara Alqahtani first at 100%, tab switching with the keyboard, the API-down error and Retry, and layout at 375, 768 and 1280 px with no horizontal scrolling, and that Inter is applied and loaded.
 
 ## Known Limits
 

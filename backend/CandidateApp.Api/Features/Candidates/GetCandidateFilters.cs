@@ -7,9 +7,9 @@ public static class GetCandidateFilters
 {
     public sealed record CandidateFiltersResponse(IReadOnlyList<string> Majors, IReadOnlyList<string> Cities);
 
-    public static void MapGetCandidateFilters(this IEndpointRouteBuilder app)
+    public static void MapGetCandidateFilters(this RouteGroupBuilder candidates)
     {
-        app.MapGet("/api/candidates/filters", (CancellationToken cancellationToken) =>
+        candidates.MapGet("/filters", (CancellationToken cancellationToken) =>
         {
             cancellationToken.ThrowIfCancellationRequested();
 

@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using CandidateApp.Api.Data;
 using CandidateApp.Api.Domain;
+using CandidateApp.Api.Observability;
 using Microsoft.Extensions.Options;
 
 namespace CandidateApp.Api.Features.Matching;
@@ -43,12 +44,13 @@ public static class MatchCandidates
         ["business admin"] = Major.BusinessAdministration,
     };
 
-    public static void MapMatchCandidates(this IEndpointRouteBuilder app)
+    public static void MapMatchCandidates(this RouteGroupBuilder candidates)
     {
-        app.MapPost("/api/candidates/match", (
+        candidates.MapPost("/match", (
             MatchRequest? request,
             CandidateStore store,
             IOptions<MatchingOptions> weights,
+            HttpContext context,
             CancellationToken cancellationToken) =>
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -58,7 +60,9 @@ public static class MatchCandidates
                 return Results.BadRequest(new { error = "Prompt is required." });
             }
 
-            return Results.Ok(Match(request.Prompt, store.Candidates, weights.Value));
+            var matches = Match(request.Prompt, store.Candidates, weights.Value);
+            CandidateRequestLoggingMiddleware.SetResultCount(context, matches.Count);
+            return Results.Ok(matches);
         });
     }
 

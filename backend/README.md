@@ -46,7 +46,13 @@ Each match includes `candidate`, `matchPercentage`, `matchedReasons`, and `match
 backend/
   CandidateApp.sln
   CandidateApp.Api/
-    Program.cs                      Wiring: JSON, DI, CORS, Swagger, endpoint mapping
+    Program.cs                      Application startup sequence
+    Startup/CandidateApiExtensions.cs
+                                    API services, middleware, and endpoint mapping
+    Observability/FileLoggingExtensions.cs
+                                    Rolling JSON file logging
+    Observability/CandidateRequestLoggingMiddleware.cs
+                                    Structured request logs for candidate endpoints
     Domain/Candidate.cs             Candidate record, City and Major enums
     Data/CandidateStore.cs          10 fictional candidates, singleton
     Features/Candidates/
@@ -107,6 +113,12 @@ Prompt: `Marketing graduate in Riyadh with social media and communication skills
 | Omar Al-Harbi | 73% | Marketing, Bachelor's, Social Media, Communication (not Riyadh) |
 | Lina Al-Otaibi | 64% | Riyadh, Marketing, Bachelor's (no requested skills) |
 | Noura Al-Shehri | 55% | Marketing, Master's, Communication |
+
+## Logging
+
+The API writes structured JSON logs to the console and to `logs/candidate-api-YYYYMMDD.jsonl` under the API content root. Files roll daily or at 10 MiB. The latest 14 files are retained. Use `Logging:File:Path` (or `Logging__File__Path`) to set another path. An empty path disables file logging.
+
+The `/api/candidates` route group enables request logging for its endpoints automatically. Logs include the HTTP method, route template, status code, elapsed milliseconds, and trace ID. Search and match responses also log the result count. Unexpected exceptions are logged with the request trace ID. Request bodies, search terms, and candidate data are excluded from the request log fields.
 
 ## Automated Tests
 

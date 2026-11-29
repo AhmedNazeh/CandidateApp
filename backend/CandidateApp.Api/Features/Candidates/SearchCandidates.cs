@@ -1,18 +1,20 @@
 using CandidateApp.Api.Data;
 using CandidateApp.Api.Domain;
+using CandidateApp.Api.Observability;
 
 namespace CandidateApp.Api.Features.Candidates;
 
 // GET /api/candidates?search=&major=&location=
 public static class SearchCandidates
 {
-    public static void MapSearchCandidates(this IEndpointRouteBuilder app)
+    public static void MapSearchCandidates(this RouteGroupBuilder candidates)
     {
-        app.MapGet("/api/candidates", (
+        candidates.MapGet("", (
             CandidateStore store,
             string? search,
             string? major,
             string? location,
+            HttpContext context,
             CancellationToken cancellationToken) =>
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -63,6 +65,7 @@ public static class SearchCandidates
                 .OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase)
                 .ToList();
 
+            CandidateRequestLoggingMiddleware.SetResultCount(context, results.Count);
             return Results.Ok(results);
         });
     }

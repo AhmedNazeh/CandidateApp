@@ -20,9 +20,11 @@ public static class MatchCandidates
     public sealed record CandidateMatchResponse(
         Candidate Candidate,
         int MatchPercentage,
-        IReadOnlyList<string> MatchedReasons);
+        IReadOnlyList<string> MatchedReasons,
+        IReadOnlyList<string> MatchedSkills);
 
-    private static readonly string[] EducationTerms = ["graduate", "bachelor", "bachelors", "master", "masters"];
+    private sealed record ScoredCandidate(
+        Candidate Candidate, long Earned, List<string> Reasons, IReadOnlyList<string> MatchedSkills);
 
     private static readonly string[] StopWords =
     [
@@ -68,16 +70,16 @@ public static class MatchCandidates
 
         var cities = FindEnumMentions<City>(padded, CityAliases);
         var majors = FindEnumMentions<Major>(padded, MajorAliases);
-        var wantsGraduate = EducationTerms.Any(term => padded.Contains($" {term} ", StringComparison.Ordinal));
+        var educationLevels = RequestedEducationLevels(padded);
         var skills = candidates
             .SelectMany(c => c.Skills)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .Where(skill => padded.Contains($" {Normalize(skill)} ", StringComparison.Ordinal))
             .ToList();
 
-        if (cities.Count > 0 || majors.Count > 0 || wantsGraduate || skills.Count > 0)
+        if (cities.Count > 0 || majors.Count > 0 || educationLevels.Count > 0 || skills.Count > 0)
         {
-            return ScoreByCatalog(candidates, cities, majors, wantsGraduate, skills, weights);
+            return ScoreByCatalog(candidates, cities, majors, educationLevels, skills, weights);
         }
 
         var keywords = normalized
@@ -93,17 +95,17 @@ public static class MatchCandidates
         IReadOnlyList<Candidate> candidates,
         List<City> cities,
         List<Major> majors,
-        bool wantsGraduate,
+        IReadOnlyList<string> educationLevels,
         List<string> skills,
         MatchingOptions weights)
     {
         var requestedPoints =
             (cities.Count > 0 ? (long)weights.LocationPoints : 0) +
             (majors.Count > 0 ? weights.MajorPoints : 0) +
-            (wantsGraduate ? weights.EducationPoints : 0) +
+            (educationLevels.Count > 0 ? weights.EducationPoints : 0) +
             (long)skills.Count * weights.SkillPoints;
 
-        var scored = new List<(Candidate Candidate, long Earned, List<string> Reasons)>();
+        var scored = new List<ScoredCandidate>();
 
         foreach (var candidate in candidates)
         {
@@ -122,22 +124,22 @@ public static class MatchCandidates
                 reasons.Add($"Major: {ToWords(candidate.Major.ToString())}");
             }
 
-            if (wantsGraduate && IsGraduate(candidate.EducationLevel))
+            if (educationLevels.Contains(candidate.EducationLevel, StringComparer.OrdinalIgnoreCase))
             {
                 earned += weights.EducationPoints;
                 reasons.Add($"Education: {candidate.EducationLevel}");
             }
 
-            foreach (var skill in skills)
+            var matchedSkills = skills
+                .Where(skill => candidate.Skills.Contains(skill, StringComparer.OrdinalIgnoreCase))
+                .ToList();
+            earned += (long)matchedSkills.Count * weights.SkillPoints;
+            foreach (var skill in matchedSkills)
             {
-                if (candidate.Skills.Contains(skill, StringComparer.OrdinalIgnoreCase))
-                {
-                    earned += weights.SkillPoints;
-                    reasons.Add($"Skill: {skill}");
-                }
+                reasons.Add($"Skill: {skill}");
             }
 
-            scored.Add((candidate, earned, reasons));
+            scored.Add(new(candidate, earned, reasons, matchedSkills));
         }
 
         return Rank(scored, requestedPoints);
@@ -149,7 +151,7 @@ public static class MatchCandidates
         int keywordPoints)
     {
         var requestedPoints = (long)keywords.Count * keywordPoints;
-        var scored = new List<(Candidate Candidate, long Earned, List<string> Reasons)>();
+        var scored = new List<ScoredCandidate>();
 
         foreach (var candidate in candidates)
         {
@@ -159,14 +161,14 @@ public static class MatchCandidates
                 .Select(keyword => $"Keyword: {keyword}")
                 .ToList();
 
-            scored.Add((candidate, (long)reasons.Count * keywordPoints, reasons));
+            scored.Add(new(candidate, (long)reasons.Count * keywordPoints, reasons, []));
         }
 
         return Rank(scored, requestedPoints);
     }
 
     private static IReadOnlyList<CandidateMatchResponse> Rank(
-        List<(Candidate Candidate, long Earned, List<string> Reasons)> scored,
+        List<ScoredCandidate> scored,
         long requestedPoints)
     {
         if (requestedPoints == 0)
@@ -179,7 +181,8 @@ public static class MatchCandidates
             .Select(s => new CandidateMatchResponse(
                 s.Candidate,
                 (int)Math.Round(s.Earned * 100.0 / requestedPoints, MidpointRounding.AwayFromZero),
-                s.Reasons))
+                s.Reasons,
+                s.MatchedSkills))
             .OrderByDescending(r => r.MatchPercentage)
             .ThenByDescending(r => r.Candidate.YearsOfExperience)
             .ToList();
@@ -209,9 +212,28 @@ public static class MatchCandidates
             .ToList();
     }
 
-    private static bool IsGraduate(string educationLevel) =>
-        educationLevel.Contains("Bachelor", StringComparison.OrdinalIgnoreCase) ||
-        educationLevel.Contains("Master", StringComparison.OrdinalIgnoreCase);
+    private static IReadOnlyList<string> RequestedEducationLevels(string padded)
+    {
+        var degrees = new List<string>();
+        if (padded.Contains(" bachelor ", StringComparison.Ordinal) ||
+            padded.Contains(" bachelors ", StringComparison.Ordinal))
+        {
+            degrees.Add("Bachelor's");
+        }
+
+        if (padded.Contains(" master ", StringComparison.Ordinal) ||
+            padded.Contains(" masters ", StringComparison.Ordinal))
+        {
+            degrees.Add("Master's");
+        }
+
+        if (degrees.Count == 0 && padded.Contains(" graduate ", StringComparison.Ordinal))
+        {
+            return ["Bachelor's", "Master's"];
+        }
+
+        return degrees;
+    }
 
     private static string CandidateText(Candidate candidate) =>
         string.Join(" ", new[]

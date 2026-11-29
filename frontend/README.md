@@ -95,14 +95,14 @@ Each panel owns its own state as a signal of type `ResultsState` (`idle`, `loadi
 - The search box is debounced (300 ms). The major and location dropdowns search immediately.
 - The first load happens at once, without waiting for the debounce.
 - While a new search runs, the previous results stay on screen to avoid flicker. Skeleton cards show only on the first load or after an error.
-- Dropdown options come from `GET /api/candidates/filters` and are shown with the humanize pipe. If that call fails, the dropdowns stay on "All".
+- Dropdown options come from `GET /api/candidates/filters` and are shown with the humanize pipe. If loading fails, Retry reloads the missing options along with the results.
 - The empty state offers a button that clears the search and both filters.
 
 **Match mode**
 - The button is disabled while the box is empty or a request is running. Ctrl+Enter (or Cmd+Enter) also submits.
 - Three example chips fill the box; the first is the sample from the assessment brief.
 - Results keep the order the API returns. Each card shows a circular score ring with the percentage, and the reasons.
-- Skills that appear in the reasons are highlighted. The card finds them by reading reasons in the form `Skill: Social Media`.
+- Skill highlighting uses the API's `matchedSkills` array. Match reasons are displayed separately.
 
 **States**
 - Loading: skeleton cards. Empty: a short message. Error: a banner that names the API address and has a Retry button.
@@ -118,7 +118,7 @@ Each panel owns its own state as a signal of type `ResultsState` (`idle`, `loadi
 
 ## Verification
 
-From `frontend/`, run `npm run build` and `npm test -- --watch=false`. The two smoke tests check that the app starts and renders its heading and both tabs.
+From `frontend/`, run `npm run build` and `npm test -- --watch=false`. Tests cover app startup, the two mode tabs, matching after a prompt edit, and recovering search and filters after an API outage.
 
 With the API and frontend running, use this manual checklist:
 
@@ -131,8 +131,6 @@ With the API and frontend running, use this manual checklist:
 
 ## Known Limits
 
-- **Few automated tests.** Only the two smoke tests exist; the behavior above was checked by hand.
-- **Skill highlighting depends on the API's reason text.** If the backend changes the `Skill: ` prefix, the highlight stops working.
 - **The API address is hard-coded.** Deploying elsewhere means editing `API_BASE_URL`. The error banner text also names port 5038.
 - **Out of scope:** dark mode, translations or right-to-left layout, paging, and authentication.
 
@@ -140,4 +138,3 @@ With the API and frontend running, use this manual checklist:
 
 - Component tests for the debounce, cancel and state logic in the two panels.
 - Move the API address to an environment setting.
-- Have the API return matched skills as a separate field instead of parsing reason text.

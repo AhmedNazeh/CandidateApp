@@ -162,19 +162,13 @@ export class CandidateCard {
       return { ring: 'stroke-emerald-500', text: 'text-emerald-700' };
     }
     if (score >= 50) {
-      return { ring: 'stroke-amber-500', text: 'text-amber-700' };
+      return { ring: 'stroke-amber-500', text: 'text-amber-800' };
     }
     return { ring: 'stroke-slate-400', text: 'text-slate-600' };
   });
 
-  // The API reports matched skills as "Skill: Social Media".
   private readonly matchedSkills = computed(
-    () =>
-      new Set(
-        this.reasons()
-          .filter((reason) => reason.startsWith('Skill: '))
-          .map((reason) => reason.slice('Skill: '.length).toLowerCase()),
-      ),
+    () => new Set(this.item().matchedSkills?.map((skill) => skill.toLowerCase())),
   );
 
   protected isMatchedSkill(skill: string): boolean {

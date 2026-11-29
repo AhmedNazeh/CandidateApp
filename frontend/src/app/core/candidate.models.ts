@@ -15,6 +15,7 @@ export interface MatchResult {
   candidate: Candidate;
   matchPercentage: number;
   matchedReasons: string[];
+  matchedSkills: string[];
 }
 
 export interface FilterOptions {
@@ -33,6 +34,7 @@ export interface ResultItem {
   candidate: Candidate;
   matchPercentage?: number;
   matchedReasons?: string[];
+  matchedSkills?: string[];
 }
 
 export interface ResultsState {

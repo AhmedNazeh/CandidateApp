@@ -38,6 +38,8 @@ Example match request:
 { "prompt": "Marketing graduate in Riyadh with social media and communication skills." }
 ```
 
+Each match includes `candidate`, `matchPercentage`, `matchedReasons`, and `matchedSkills`. The skills array contains the names of explicitly matched skills and is empty for keyword fallback results.
+
 ## Project Layout
 
 ```
@@ -85,7 +87,7 @@ The prompt is normalized first: lowercased, apostrophes removed, other punctuati
 | --- | --- | --- |
 | City | 30 | The candidate lives in a requested city. Enum names plus the alias `al khobar` are recognized. |
 | Major | 30 | The candidate's major matches. Enum names split into words (`Computer Science`) plus the alias `business admin`. |
-| Education | 10 | The prompt has `graduate`, `bachelor`, or `master`, and the candidate holds a Bachelor's or Master's. |
+| Education | 10 | `bachelor` matches a Bachelor's and `master` matches a Master's. A general `graduate` request matches either degree. An explicit degree takes precedence over `graduate`. |
 | Skill | 20 each | The prompt contains a skill from the dataset as a phrase, such as `social media`. |
 
 **Score** = points earned / points requested × 100, rounded. Candidates with 0% are dropped. Ties are broken by years of experience, highest first.
@@ -108,7 +110,7 @@ Prompt: `Marketing graduate in Riyadh with social media and communication skills
 
 ## Automated Tests
 
-Run the xUnit tests for matching scores, ranking, aliases, configuration, keyword fallback, and edge cases:
+Run the xUnit unit and HTTP integration tests for matching, validation, and response contracts:
 
 ```powershell
 dotnet test backend/CandidateApp.sln

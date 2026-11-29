@@ -45,13 +45,13 @@ The API address is a single constant in `frontend/src/app/core/candidate-api.ts`
 
 ## Tests
 
-Run the backend xUnit tests from the repository root. They cover matching scores, ranking, and edge cases.
+Run the backend xUnit tests from the repository root. They cover matching rules and HTTP endpoint contracts.
 
 ```powershell
 dotnet test backend/CandidateApp.sln
 ```
 
-Run the two frontend smoke tests once.
+Run the frontend tests once.
 
 ```powershell
 cd frontend

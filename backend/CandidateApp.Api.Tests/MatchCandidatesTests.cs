@@ -31,6 +31,7 @@ public sealed class MatchCandidatesTests
             new[] { "Location: Riyadh", "Major: Marketing", "Education: Bachelor's",
                 "Skill: Social Media", "Skill: Communication" },
             matches[0].MatchedReasons);
+        Assert.Equal(new[] { "Social Media", "Communication" }, matches[0].MatchedSkills);
     }
 
     [Fact]
@@ -47,6 +48,31 @@ public sealed class MatchCandidatesTests
             new[] { "Location: Khobar", "Major: Business Administration",
                 "Education: Master's", "Skill: Social Media" },
             match.MatchedReasons);
+    }
+
+    [Fact]
+    public void Match_MasterRequestAwardsEducationPointsOnlyToMasters()
+    {
+        var matches = MatchCandidates.Match(
+            "Computer Science master's graduate", new CandidateStore().Candidates, _weights);
+
+        Assert.Equal(100, matches.Single(match => match.Candidate.Id == 10).MatchPercentage);
+        var bachelor = matches.Single(match => match.Candidate.Id == 6);
+        Assert.Equal(75, bachelor.MatchPercentage);
+        Assert.DoesNotContain(bachelor.MatchedReasons, reason => reason.StartsWith("Education:"));
+    }
+
+    [Theory]
+    [InlineData("bachelor", 6)]
+    [InlineData("master", 10)]
+    public void Match_SpecificDegreeGetsEducationPoints(string degree, int expectedCandidateId)
+    {
+        var matches = MatchCandidates.Match(
+            $"Computer Science {degree}", new CandidateStore().Candidates, _weights);
+
+        Assert.Equal(expectedCandidateId, matches[0].Candidate.Id);
+        Assert.Equal(100, matches[0].MatchPercentage);
+        Assert.Equal(75, matches[1].MatchPercentage);
     }
 
     [Fact]
@@ -73,6 +99,7 @@ public sealed class MatchCandidatesTests
         Assert.Equal(8, match.Candidate.Id);
         Assert.Equal(67, match.MatchPercentage);
         Assert.Equal(new[] { "Keyword: digital", "Keyword: ads" }, match.MatchedReasons);
+        Assert.Empty(match.MatchedSkills);
     }
 
     [Theory]

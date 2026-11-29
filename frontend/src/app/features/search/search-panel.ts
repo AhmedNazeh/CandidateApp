@@ -9,15 +9,14 @@ import {
   of,
   startWith,
   switchMap,
+  takeWhile,
   tap,
 } from 'rxjs';
 import { CandidateApi } from '../../core/candidate-api';
-import { FilterOptions, ResultsState } from '../../core/candidate.models';
+import { ResultsState } from '../../core/candidate.models';
 import { HumanizePipe } from '../../shared/humanize.pipe';
 import { Icon } from '../../shared/icon';
 import { ResultsGrid } from '../../shared/results-grid';
-
-const NO_OPTIONS: FilterOptions = { majors: [], cities: [] };
 
 @Component({
   selector: 'app-search-panel',
@@ -60,7 +59,7 @@ const NO_OPTIONS: FilterOptions = { majors: [], cities: [] };
             (change)="major.set(readValue($event))"
           >
             <option value="">All majors</option>
-            @for (option of options().majors; track option) {
+          @for (option of options()?.majors ?? []; track option) {
               <option [value]="option">{{ option | humanize }}</option>
             }
           </select>
@@ -77,12 +76,24 @@ const NO_OPTIONS: FilterOptions = { majors: [], cities: [] };
             (change)="location.set(readValue($event))"
           >
             <option value="">All locations</option>
-            @for (option of options().cities; track option) {
+          @for (option of options()?.cities ?? []; track option) {
               <option [value]="option">{{ option | humanize }}</option>
             }
           </select>
         </div>
       </div>
+      @if (options() === null && state().status !== 'error') {
+        <div class="mt-2 flex flex-wrap items-center gap-x-2 text-sm text-slate-700">
+          <p role="status">Could not load filter options.</p>
+          <button
+            type="button"
+            class="min-h-11 rounded px-2 font-medium text-indigo-700 hover:bg-indigo-50 focus-visible:outline-2 focus-visible:outline-indigo-600"
+            (click)="refresh.update((n) => n + 1)"
+          >
+            Retry filters
+          </button>
+        </div>
+      }
     </form>
 
     <div class="mt-6">
@@ -103,13 +114,16 @@ export class SearchPanel {
   protected readonly major = signal('');
   protected readonly location = signal('');
   protected readonly refresh = signal(0);
+  private readonly refresh$ = toObservable(this.refresh);
 
   protected readonly state = signal<ResultsState>({ status: 'loading', items: [] });
 
-  // Dropdown values come from the API. If it is down, the dropdowns stay on "All".
+  // Retry failed metadata requests until the dropdowns have been populated.
   protected readonly options = toSignal(
-    this.api.filters().pipe(catchError(() => of(NO_OPTIONS))),
-    { initialValue: NO_OPTIONS },
+    this.refresh$.pipe(
+      switchMap(() => this.api.filters().pipe(catchError(() => of(null)))),
+      takeWhile((options) => options === null, true),
+    ),
   );
 
   constructor() {
@@ -124,7 +138,7 @@ export class SearchPanel {
       text$,
       toObservable(this.major),
       toObservable(this.location),
-      toObservable(this.refresh),
+      this.refresh$,
     ])
       .pipe(
         // Keep showing the previous results while a new search runs (avoids flicker).

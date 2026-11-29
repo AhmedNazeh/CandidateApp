@@ -45,3 +45,5 @@ app.MapGetCandidateFilters();
 app.MapMatchCandidates();
 
 app.Run();
+
+public partial class Program;

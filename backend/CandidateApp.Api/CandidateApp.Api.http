@@ -1,0 +1,57 @@
+@baseUrl = http://localhost:5038
+
+### All candidates
+GET {{baseUrl}}/api/candidates
+
+### Search by skill (case-insensitive)
+GET {{baseUrl}}/api/candidates?search=social media
+
+### Search by name
+GET {{baseUrl}}/api/candidates?search=sara
+
+### Filter by major and location
+GET {{baseUrl}}/api/candidates?major=Marketing&location=Riyadh
+
+### Filter by major with a space (accepted)
+GET {{baseUrl}}/api/candidates?major=Computer Science
+
+### Invalid major (expect 400)
+GET {{baseUrl}}/api/candidates?major=Astronomy
+
+### Invalid location (expect 400)
+GET {{baseUrl}}/api/candidates?location=Makkah
+
+### Filter metadata for dropdowns
+GET {{baseUrl}}/api/candidates/filters
+
+### Match: sample request from the assessment
+POST {{baseUrl}}/api/candidates/match
+Content-Type: application/json
+
+{
+  "prompt": "Marketing graduate in Riyadh with social media and communication skills."
+}
+
+### Match: alias for a city
+POST {{baseUrl}}/api/candidates/match
+Content-Type: application/json
+
+{
+  "prompt": "Finance person in Al Khobar with excel"
+}
+
+### Match: no catalog terms, keyword fallback
+POST {{baseUrl}}/api/candidates/match
+Content-Type: application/json
+
+{
+  "prompt": "someone good with adobe photoshop"
+}
+
+### Match: blank prompt (expect 400)
+POST {{baseUrl}}/api/candidates/match
+Content-Type: application/json
+
+{
+  "prompt": "   "
+}

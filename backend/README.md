@@ -17,6 +17,11 @@ dotnet run --project backend/CandidateApp.Api --launch-profile http
 
 CORS allows `http://localhost:4200`, so the Angular dev server can call the API directly.
 
+Set `Cors:AllowedOrigins` in the API's `appsettings.json` to configure allowed frontend origins.
+The `Matching` section sets the default weights shown below. All weights must be positive integers.
+Environment variables such as `Cors__AllowedOrigins__0` and `Matching__LocationPoints` can override
+individual settings. Restart the API to apply changes.
+
 To try the endpoints, open `backend/CandidateApp.Api/CandidateApp.Api.http` in Visual Studio or VS Code and send the requests.
 
 ## Endpoints

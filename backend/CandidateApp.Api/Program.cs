@@ -12,8 +12,18 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 
 builder.Services.AddOpenApi();
 builder.Services.AddSingleton<CandidateStore>();
+builder.Services.AddOptions<MatchingOptions>()
+    .BindConfiguration(MatchingOptions.SectionName)
+    .Validate(weights => weights.LocationPoints > 0 &&
+        weights.MajorPoints > 0 &&
+        weights.EducationPoints > 0 &&
+        weights.SkillPoints > 0 &&
+        weights.KeywordPoints > 0, "All matching weights must be positive.")
+    .ValidateOnStart();
+
+var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
 builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
-    policy.WithOrigins("http://localhost:4200")
+    policy.WithOrigins(allowedOrigins)
         .AllowAnyHeader()
         .AllowAnyMethod()));
 

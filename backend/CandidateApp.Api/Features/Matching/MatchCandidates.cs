@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using CandidateApp.Api.Data;
 using CandidateApp.Api.Domain;
+using Microsoft.Extensions.Options;
 
 namespace CandidateApp.Api.Features.Matching;
 
@@ -10,7 +11,7 @@ namespace CandidateApp.Api.Features.Matching;
 //  1. Normalize the prompt (lowercase, punctuation -> spaces).
 //  2. Look for known catalog terms: City, Major, education words, and candidate skills.
 //     Each requested item has a point weight; a candidate earns points for each one they match.
-//  3. If the prompt has no catalog terms, fall back to keyword matching (10 points per keyword).
+//  3. If the prompt has no catalog terms, fall back to keyword matching.
 //  4. Score = earned / requested * 100. Drop 0% results, sort by score then experience.
 public static class MatchCandidates
 {
@@ -20,12 +21,6 @@ public static class MatchCandidates
         Candidate Candidate,
         int MatchPercentage,
         IReadOnlyList<string> MatchedReasons);
-
-    private const int LocationPoints = 30;
-    private const int MajorPoints = 30;
-    private const int EducationPoints = 10;
-    private const int SkillPoints = 20;
-    private const int KeywordPoints = 10;
 
     private static readonly string[] EducationTerms = ["graduate", "bachelor", "bachelors", "master", "masters"];
 
@@ -51,6 +46,7 @@ public static class MatchCandidates
         app.MapPost("/api/candidates/match", (
             MatchRequest? request,
             CandidateStore store,
+            IOptions<MatchingOptions> weights,
             CancellationToken cancellationToken) =>
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -60,11 +56,12 @@ public static class MatchCandidates
                 return Results.BadRequest(new { error = "Prompt is required." });
             }
 
-            return Results.Ok(Match(request.Prompt, store.Candidates));
+            return Results.Ok(Match(request.Prompt, store.Candidates, weights.Value));
         });
     }
 
-    internal static IReadOnlyList<CandidateMatchResponse> Match(string prompt, IReadOnlyList<Candidate> candidates)
+    internal static IReadOnlyList<CandidateMatchResponse> Match(
+        string prompt, IReadOnlyList<Candidate> candidates, MatchingOptions weights)
     {
         var normalized = Normalize(prompt);
         var padded = $" {normalized} ";
@@ -80,7 +77,7 @@ public static class MatchCandidates
 
         if (cities.Count > 0 || majors.Count > 0 || wantsGraduate || skills.Count > 0)
         {
-            return ScoreByCatalog(candidates, cities, majors, wantsGraduate, skills);
+            return ScoreByCatalog(candidates, cities, majors, wantsGraduate, skills, weights);
         }
 
         var keywords = normalized
@@ -89,7 +86,7 @@ public static class MatchCandidates
             .Distinct()
             .ToList();
 
-        return ScoreByKeywords(candidates, keywords);
+        return ScoreByKeywords(candidates, keywords, weights.KeywordPoints);
     }
 
     private static IReadOnlyList<CandidateMatchResponse> ScoreByCatalog(
@@ -97,36 +94,37 @@ public static class MatchCandidates
         List<City> cities,
         List<Major> majors,
         bool wantsGraduate,
-        List<string> skills)
+        List<string> skills,
+        MatchingOptions weights)
     {
         var requestedPoints =
-            (cities.Count > 0 ? LocationPoints : 0) +
-            (majors.Count > 0 ? MajorPoints : 0) +
-            (wantsGraduate ? EducationPoints : 0) +
-            skills.Count * SkillPoints;
+            (cities.Count > 0 ? (long)weights.LocationPoints : 0) +
+            (majors.Count > 0 ? weights.MajorPoints : 0) +
+            (wantsGraduate ? weights.EducationPoints : 0) +
+            (long)skills.Count * weights.SkillPoints;
 
-        var scored = new List<(Candidate Candidate, int Earned, List<string> Reasons)>();
+        var scored = new List<(Candidate Candidate, long Earned, List<string> Reasons)>();
 
         foreach (var candidate in candidates)
         {
-            var earned = 0;
+            long earned = 0;
             var reasons = new List<string>();
 
             if (cities.Contains(candidate.City))
             {
-                earned += LocationPoints;
+                earned += weights.LocationPoints;
                 reasons.Add($"Location: {candidate.City}");
             }
 
             if (majors.Contains(candidate.Major))
             {
-                earned += MajorPoints;
+                earned += weights.MajorPoints;
                 reasons.Add($"Major: {ToWords(candidate.Major.ToString())}");
             }
 
             if (wantsGraduate && IsGraduate(candidate.EducationLevel))
             {
-                earned += EducationPoints;
+                earned += weights.EducationPoints;
                 reasons.Add($"Education: {candidate.EducationLevel}");
             }
 
@@ -134,7 +132,7 @@ public static class MatchCandidates
             {
                 if (candidate.Skills.Contains(skill, StringComparer.OrdinalIgnoreCase))
                 {
-                    earned += SkillPoints;
+                    earned += weights.SkillPoints;
                     reasons.Add($"Skill: {skill}");
                 }
             }
@@ -147,10 +145,11 @@ public static class MatchCandidates
 
     private static IReadOnlyList<CandidateMatchResponse> ScoreByKeywords(
         IReadOnlyList<Candidate> candidates,
-        List<string> keywords)
+        List<string> keywords,
+        int keywordPoints)
     {
-        var requestedPoints = keywords.Count * KeywordPoints;
-        var scored = new List<(Candidate Candidate, int Earned, List<string> Reasons)>();
+        var requestedPoints = (long)keywords.Count * keywordPoints;
+        var scored = new List<(Candidate Candidate, long Earned, List<string> Reasons)>();
 
         foreach (var candidate in candidates)
         {
@@ -160,15 +159,15 @@ public static class MatchCandidates
                 .Select(keyword => $"Keyword: {keyword}")
                 .ToList();
 
-            scored.Add((candidate, reasons.Count * KeywordPoints, reasons));
+            scored.Add((candidate, (long)reasons.Count * keywordPoints, reasons));
         }
 
         return Rank(scored, requestedPoints);
     }
 
     private static IReadOnlyList<CandidateMatchResponse> Rank(
-        List<(Candidate Candidate, int Earned, List<string> Reasons)> scored,
-        int requestedPoints)
+        List<(Candidate Candidate, long Earned, List<string> Reasons)> scored,
+        long requestedPoints)
     {
         if (requestedPoints == 0)
         {

@@ -1,0 +1,65 @@
+<header class="border-b border-slate-200 bg-white">
+  <div class="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
+    <h1 class="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Candidate Finder</h1>
+    <p class="mt-1 max-w-2xl text-sm text-slate-600 sm:text-base">
+      Search candidates by name or skill, or describe who you need and get a ranked list.
+    </p>
+  </div>
+</header>
+
+<main class="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
+  <div
+    role="tablist"
+    aria-label="Search mode"
+    class="grid grid-cols-2 gap-1 rounded-xl bg-slate-200/70 p-1 sm:inline-grid"
+    (keydown)="onTabKeydown($event, searchTab, matchTab)"
+  >
+    <button
+      #searchTab
+      id="tab-search"
+      type="button"
+      role="tab"
+      aria-controls="panel-search"
+      [attr.aria-selected]="mode() === 'search'"
+      [attr.tabindex]="mode() === 'search' ? 0 : -1"
+      [class]="tabClass('search')"
+      (click)="mode.set('search')"
+    >
+      Search
+    </button>
+    <button
+      #matchTab
+      id="tab-match"
+      type="button"
+      role="tab"
+      aria-controls="panel-match"
+      [attr.aria-selected]="mode() === 'match'"
+      [attr.tabindex]="mode() === 'match' ? 0 : -1"
+      [class]="tabClass('match')"
+      (click)="mode.set('match')"
+    >
+      Match request
+    </button>
+  </div>
+
+  <!-- Both panels stay mounted so results are kept when switching tabs. -->
+  <section
+    id="panel-search"
+    role="tabpanel"
+    aria-labelledby="tab-search"
+    class="mt-5"
+    [hidden]="mode() !== 'search'"
+  >
+    <app-search-panel />
+  </section>
+
+  <section
+    id="panel-match"
+    role="tabpanel"
+    aria-labelledby="tab-match"
+    class="mt-5"
+    [hidden]="mode() !== 'match'"
+  >
+    <app-match-panel />
+  </section>
+</main>
